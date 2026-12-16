@@ -1,0 +1,15 @@
+# Entornos y cachés
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+# Configuración local y secretos
+.env
+instance/secret_key
+# Entregables binarios grandes
+*.zip
+*.mp4
+!Video_Demostracion_SITRADO.mp4

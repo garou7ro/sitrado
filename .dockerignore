@@ -1,0 +1,9 @@
+.venv
+.git
+__pycache__
+*.pyc
+instance/
+sitrado/uploads/*
+*.zip
+*.mp4
+tests/
