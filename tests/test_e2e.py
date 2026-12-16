@@ -5,6 +5,7 @@ ficticios y recorren el flujo principal con dos roles distintos. Se omiten
 automáticamente si Playwright no está instalado:
     pip install -r requirements-dev.txt && python -m playwright install chromium
 """
+import os
 import threading
 
 import pytest
@@ -17,13 +18,17 @@ from sitrado.demo import PASSWORD_DEMO, poblar_base_datos  # noqa: E402
 
 pytestmark = pytest.mark.e2e
 PUERTO = 5099
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL",
+    "mysql+pymysql://sitrado:sitrado@127.0.0.1:3306/sitrado_test?charset=utf8mb4",
+)
 
 
 @pytest.fixture(scope="module")
 def servidor(tmp_path_factory):
     carpeta = tmp_path_factory.mktemp("e2e")
     app = create_app({
-        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{carpeta / 'e2e.db'}",
+        "SQLALCHEMY_DATABASE_URI": TEST_DATABASE_URL,
         "UPLOAD_FOLDER": str(carpeta / "uploads"),
     })
     with app.app_context():

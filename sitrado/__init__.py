@@ -10,22 +10,11 @@ import click
 from flask import Flask, render_template, request
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError
-from sqlalchemy import event
-from sqlalchemy.engine import Engine
 
 from sitrado.config import configuracion_base
 from sitrado.extensions import csrf, db, login_manager
 
 __version__ = "2.0.0"
-
-
-@event.listens_for(Engine, "connect")
-def _activar_claves_foraneas_sqlite(dbapi_connection, _record):
-    """SQLite no aplica las claves foráneas salvo que se active el PRAGMA."""
-    if dbapi_connection.__class__.__module__.startswith("sqlite3"):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
 
 
 def _registrar_contexto(app):

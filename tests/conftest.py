@@ -1,5 +1,6 @@
-"""Fixtures compartidas: aplicación aislada en memoria con datos mínimos de prueba."""
+"""Fixtures compartidas: aplicación aislada sobre MySQL con datos mínimos de prueba."""
 import io
+import os
 from datetime import date
 
 import pytest
@@ -9,6 +10,10 @@ from sitrado.extensions import db
 from sitrado.models import Feriado, Oficina, TipoProcedimiento, Usuario
 
 CLAVE = "Clave2026segura"
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL",
+    "mysql+pymysql://sitrado:sitrado@127.0.0.1:3306/sitrado_test?charset=utf8mb4",
+)
 
 
 @pytest.fixture
@@ -16,12 +21,13 @@ def app(tmp_path):
     aplicacion = create_app({
         "TESTING": True,
         "WTF_CSRF_ENABLED": False,
-        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+        "SQLALCHEMY_DATABASE_URI": TEST_DATABASE_URL,
         "UPLOAD_FOLDER": str(tmp_path / "uploads"),
         "SITRADO_ALERTAS_AUTOMATICAS": False,
         "SERVER_NAME": "localhost",
     })
     with aplicacion.app_context():
+        db.drop_all()
         db.create_all()
         _poblar_minimo()
         yield aplicacion

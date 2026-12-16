@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-RUN python seed.py && useradd --create-home sitrado && chown -R sitrado /app
+RUN useradd --create-home sitrado && chown -R sitrado /app
 USER sitrado
 EXPOSE 8000
 HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/salud')"

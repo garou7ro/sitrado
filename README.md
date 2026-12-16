@@ -10,7 +10,7 @@ mesa de partes virtual y presencial, derivaciones con proveído, control de plaz
 alertas, consulta ciudadana, reportes y bitácora de auditoría.
 
 > Proyecto 5 — Trabajo final de **Gestión de Proyectos (070182)**, Escuela Profesional de Ingeniería de Software y
-> Sistemas, Universidad Nacional de Juliaca, semestre 2026-2. La base de datos incluida contiene únicamente datos de
+> Sistemas, Universidad Nacional de Juliaca, semestre 2026-2. El script de carga (`seed.py`) genera únicamente datos de
 > prueba; ningún dato corresponde a personas reales.
 
 - **Repositorio:** <https://github.com/garou7ro/sitrado>
@@ -47,10 +47,20 @@ alertas, consulta ciudadana, reportes y bitácora de auditoría.
 ## Requisitos
 
 - Python **3.10 o superior** (probado con 3.10, 3.12 y 3.13)
+- **MySQL 8.0 o superior** (servidor local o contenedor Docker)
 - Navegador moderno (Chrome, Firefox, Edge o Safari)
 - No requiere internet: Bootstrap, iconos y Chart.js se sirven localmente desde `sitrado/static/vendor/`.
 
 ## Instalación y ejecución local
+
+**Base de datos MySQL (una sola vez)**
+
+```sql
+CREATE DATABASE sitrado CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'sitrado'@'localhost' IDENTIFIED BY 'sitrado';
+GRANT ALL PRIVILEGES ON sitrado.* TO 'sitrado'@'localhost';
+FLUSH PRIVILEGES;
+```
 
 **Linux / macOS**
 
@@ -60,7 +70,8 @@ cd sitrado
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python seed.py          # recrea la base de datos de prueba (ya se incluye instance/sitrado.db)
+cp .env.example .env    # ajuste DATABASE_URL si usa credenciales distintas
+python seed.py          # crea las tablas en MySQL y carga los datos de prueba
 python run.py
 ```
 
@@ -72,6 +83,7 @@ cd sitrado
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
 python seed.py
 python run.py
 ```
@@ -94,9 +106,10 @@ completa las credenciales con un clic.
 > Los datos de prueba se generan con fechas relativas al día en que se ejecuta `seed.py`; vuelva a ejecutarlo antes de
 > una demostración para que el semáforo de plazos refleje la fecha actual.
 
-### Variables de entorno (opcionales)
+### Variables de entorno
 
-Copie `.env.example` y ajuste: `SITRADO_SECRET_KEY`, `DATABASE_URL` (PostgreSQL), `SITRADO_MODO_DEMO`
+Copie `.env.example` como `.env` y ajuste: `DATABASE_URL` (cadena de conexión MySQL `mysql+pymysql://usuario:clave@host:3306/sitrado?charset=utf8mb4`),
+`TEST_DATABASE_URL` (esquema MySQL para `pytest`), `SITRADO_SECRET_KEY`, `SITRADO_MODO_DEMO`
 (muestra el enlace de recuperación en pantalla cuando no hay SMTP y habilita el acceso rápido; use `0` en producción),
 `SITRADO_COOKIE_SECURE`, `SITRADO_PROXIES` y `SITRADO_DEBUG`.
 
@@ -133,9 +146,8 @@ pytest --cov=sitrado --cov-report=term-missing
 │   ├── services/                      # workflow · plazos · notificaciones · auditoría · reportes · pdf · excel · archivos
 │   ├── templates/                     # Jinja2 (layouts, macros y vistas por módulo)
 │   └── static/                        # css, js (sin scripts en línea) y librerías locales
-├── tests/                             # pytest + Playwright
-├── Dockerfile · .github/workflows/ci.yml
-└── instance/sitrado.db                # base de datos SQLite con datos de prueba
+├── tests/                             # pytest + Playwright (sobre MySQL)
+└── Dockerfile · docker-compose.yml · .github/workflows/ci.yml
 ```
 
 ## Seguridad
@@ -145,11 +157,11 @@ sin scripts en línea · bloqueo tras 5 intentos fallidos · sesiones invalidada
 enlace firmado de un solo uso · validación de adjuntos por firma binaria · protección contra inyección de fórmulas en Excel
 · limitación de frecuencia en la consulta pública · bitácora de auditoría.
 
-## Despliegue (opcional)
+## Despliegue con Docker Compose (opcional)
 
 ```bash
-docker build -t sitrado .
-docker run -p 8000:8000 -e SITRADO_SECRET_KEY=<clave> sitrado
+docker compose up -d --build
+docker compose exec web python seed.py   # carga inicial de datos de demostración
 ```
 
 Detrás de un proxy inverso con HTTPS defina `SITRADO_COOKIE_SECURE=1` y `SITRADO_PROXIES=1`.
@@ -160,6 +172,7 @@ Detrás de un proxy inverso con HTTPS defina `SITRADO_COOKIE_SECURE=1` y `SITRAD
 |---|---|---|
 | Flask, Werkzeug, Jinja2, itsdangerous | BSD-3-Clause | Framework web, utilidades WSGI, plantillas, tokens firmados |
 | Flask-SQLAlchemy / SQLAlchemy | BSD-3-Clause / MIT | ORM y persistencia |
+| PyMySQL, cryptography | MIT / Apache-2.0 | Conector MySQL 8 para Python y autenticación segura |
 | Flask-Login | MIT | Sesiones de usuario |
 | Flask-WTF | BSD-3-Clause | Protección CSRF |
 | ReportLab | BSD | PDF (cargo, hoja de ruta, reportes) |

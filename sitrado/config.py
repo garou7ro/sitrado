@@ -51,8 +51,13 @@ def configuracion_base() -> dict:
     return {
         "SECRET_KEY": _leer_o_crear_secret_key(),
         "SQLALCHEMY_DATABASE_URI": os.environ.get(
-            "DATABASE_URL", f"sqlite:///{os.path.join(INSTANCE_DIR, 'sitrado.db')}"
+            "DATABASE_URL",
+            "mysql+pymysql://sitrado:sitrado@127.0.0.1:3306/sitrado?charset=utf8mb4",
         ),
+        "SQLALCHEMY_ENGINE_OPTIONS": {
+            "pool_pre_ping": True,
+            "pool_recycle": 280,
+        },
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
         "UPLOAD_FOLDER": UPLOAD_DIR,
         "MAX_CONTENT_LENGTH": MAX_UPLOAD_MB * 1024 * 1024,

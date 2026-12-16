@@ -178,7 +178,9 @@ def test_perfil_actualiza_contacto_y_password(client):
 
 
 def test_csrf_activo_en_produccion(tmp_path):
-    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "UPLOAD_FOLDER": str(tmp_path)})
+    from tests.conftest import TEST_DATABASE_URL
+
+    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": TEST_DATABASE_URL, "UPLOAD_FOLDER": str(tmp_path)})
     r = app.test_client().post("/login", data={"identificador": "x", "password": "y"})
     assert r.status_code == 400 and "Formulario expirado" in r.get_data(as_text=True)
 
