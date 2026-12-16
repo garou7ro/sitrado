@@ -1,0 +1,42 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import paginacion, vacio %}
+{% block title %}Notificaciones{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Notificaciones</h1>
+    <p class="page-subtitle">Avisos de registro, derivación, observación, atención y alertas de plazo.</p>
+  </div>
+  {% if no_leidas %}
+  <form method="post" action="{{ url_for('panel.marcar_todas') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-light border"><i class="bi bi-check2-all me-1"></i>Marcar todas como leídas</button>
+  </form>
+  {% endif %}
+</div>
+<ul class="nav nav-pills-soft mb-3">
+  <li class="nav-item"><a class="nav-link {% if filtro != 'no_leidas' %}active{% endif %}" href="{{ url_for('panel.notificaciones') }}">Todas</a></li>
+  <li class="nav-item"><a class="nav-link {% if filtro == 'no_leidas' %}active{% endif %}" href="{{ url_for('panel.notificaciones', filtro='no_leidas') }}">No leídas <span class="badge text-bg-warning ms-1">{{ no_leidas }}</span></a></li>
+</ul>
+<div class="card">
+  {% for n in pagina.items %}
+  <div class="noti-item {% if not n.leida %}unread{% endif %}">
+    <span class="noti-icon noti-{{ n.tipo }}"><i class="bi {{ {'exito': 'bi-check2-circle', 'alerta': 'bi-exclamation-triangle', 'vencido': 'bi-alarm', 'por_vencer': 'bi-hourglass-split'}.get(n.tipo, 'bi-info-circle') }}"></i></span>
+    <div class="flex-grow-1 min-w-0">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <strong>{{ n.titulo }}</strong>
+        <span class="small text-muted">{{ n.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</span>
+      </div>
+      <div class="small text-muted">{{ n.mensaje }}</div>
+    </div>
+    <form method="post" action="{{ url_for('panel.abrir_notificacion', noti_id=n.id) }}" class="align-self-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-soft text-nowrap">{{ 'Abrir' if n.expediente_id else 'Marcar leída' }}</button>
+    </form>
+  </div>
+  {% else %}
+    {{ vacio('No hay notificaciones', 'bi-bell-slash') }}
+  {% endfor %}
+  {{ paginacion(pagina, 'panel.notificaciones') }}
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import paginacion, vacio %}
+{% block title %}Bitácora de auditoría{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Bitácora de auditoría</h1>
+    <p class="page-subtitle">Trazabilidad de operaciones: quién, qué, sobre qué entidad, cuándo y desde qué dirección IP.</p>
+  </div>
+  <a class="btn btn-outline-success" href="{{ url_for('admin.exportar_bitacora', **request.args) }}"><i class="bi bi-file-earmark-excel me-1"></i>Exportar a Excel</a>
+</div>
+<div class="card">
+  <form class="card-body border-bottom row g-2 align-items-end" method="get">
+    <div class="col-md-3">
+      <label class="form-label small" for="accion">Acción</label>
+      <select class="form-select form-select-sm" id="accion" name="accion"><option value="">Todas</option>{% for a in acciones %}<option value="{{ a }}" {% if filtros.accion == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-3"><label class="form-label small" for="usuario">Usuario</label><input class="form-control form-control-sm" id="usuario" name="usuario" value="{{ filtros.usuario }}" placeholder="Nombre"></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="desde">Desde</label><input class="form-control form-control-sm" type="date" id="desde" name="desde" value="{{ filtros.desde }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label small" for="hasta">Hasta</label><input class="form-control form-control-sm" type="date" id="hasta" name="hasta" value="{{ filtros.hasta }}"></div>
+    <div class="col-md-2 d-flex gap-1"><button class="btn btn-primary btn-sm flex-fill"><i class="bi bi-funnel me-1"></i>Filtrar</button><a class="btn btn-light border btn-sm" href="{{ url_for('admin.bitacora') }}" aria-label="Limpiar"><i class="bi bi-x-lg"></i></a></div>
+  </form>
+  {% if pagina.items %}
+  <div class="table-responsive">
+    <table class="table table-hover table-sm">
+      <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for b in pagina.items %}
+        <tr>
+          <td class="small text-nowrap">{{ b.fecha_hora.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+          <td class="small"><div class="fw-semibold">{{ b.usuario_nombre }}</div><div class="text-muted">{{ b.rol|replace('_', ' ')|capitalize }}</div></td>
+          <td><span class="chip chip-plain {{ 'estado-anulado' if 'ANULAR' in b.accion or 'BAJA' in b.accion or 'BLOQUEO' in b.accion else ('estado-atendido' if 'ATENDER' in b.accion or 'CREAR' in b.accion else 'estado-registrado') }}">{{ b.accion }}</span></td>
+          <td class="small">{{ b.entidad }}{% if b.entidad_id %} #{{ b.entidad_id }}{% endif %}</td>
+          <td class="small td-trunc" title="{{ b.detalle }}">{{ b.detalle }}</td>
+          <td class="small text-muted">{{ b.ip_origen }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ vacio('No hay registros para los filtros indicados', 'bi-journal-x') }}{% endif %}
+  {{ paginacion(pagina, 'admin.bitacora') }}
+</div>
+{% endblock %}

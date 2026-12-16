@@ -1,0 +1,53 @@
+{% extends "layout_app.html" %}
+{% block title %}Oficinas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Oficinas</h1>
+    <p class="page-subtitle">Unidades orgánicas que reciben, derivan y atienden expedientes.</p>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalOficina" data-edit='{"id": ""}'><i class="bi bi-plus-lg me-1"></i>Nueva oficina</button>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Código</th><th>Sigla</th><th>Nombre</th><th class="text-end">Pendientes</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+      <tbody>
+        {% for of in oficinas %}
+        <tr class="{{ 'opacity-50' if not of.activo }}">
+          <td class="codigo">{{ of.codigo }}</td>
+          <td><span class="fw-bold">{{ of.sigla }}</span></td>
+          <td><div class="fw-semibold">{{ of.nombre }}</div><div class="small text-muted">{{ of.descripcion }}</div></td>
+          <td class="text-end fw-semibold">{{ carga.get(of.id, 0) }}</td>
+          <td>{% if of.activo %}<span class="chip estado-atendido">Activa</span>{% else %}<span class="chip estado-anulado">Baja lógica</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#modalOficina" data-edit='{{ {"id": of.id, "codigo": of.codigo, "sigla": of.sigla, "nombre": of.nombre, "descripcion": of.descripcion}|tojson }}' aria-label="Editar {{ of.sigla }}"><i class="bi bi-pencil"></i></button>
+            <form class="d-inline" method="post" action="{{ url_for('admin.estado_oficina', of_id=of.id) }}" data-confirm="¿{{ 'Dar de baja' if of.activo else 'Reactivar' }} la oficina {{ of.nombre }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm {{ 'btn-outline-danger' if of.activo else 'btn-outline-success' }}" aria-label="{{ 'Dar de baja' if of.activo else 'Reactivar' }}"><i class="bi {{ 'bi-toggle-on' if of.activo else 'bi-toggle-off' }}"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="modalOficina" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="id">
+      <div class="modal-header"><h2 class="modal-title h5" data-modal-title data-nuevo="Nueva oficina" data-editar="Editar oficina">Oficina</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+      <div class="modal-body row g-3">
+        <div class="col-6"><label class="form-label required" for="ofCodigo">Código</label><input class="form-control" id="ofCodigo" name="codigo" maxlength="20" required placeholder="OF-XXX"></div>
+        <div class="col-6"><label class="form-label required" for="ofSigla">Sigla</label><input class="form-control" id="ofSigla" name="sigla" maxlength="20" required></div>
+        <div class="col-12"><label class="form-label required" for="ofNombre">Nombre</label><input class="form-control" id="ofNombre" name="nombre" maxlength="140" required></div>
+        <div class="col-12"><label class="form-label" for="ofDesc">Funciones</label><textarea class="form-control" id="ofDesc" name="descripcion" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

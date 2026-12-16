@@ -1,0 +1,189 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import estado, plazo, flujo, icono_accion, vacio %}
+{% block title %}{{ exp.codigo }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav aria-label="Ruta"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('expedientes.lista') }}">Expedientes</a></li><li class="breadcrumb-item active">{{ exp.codigo }}</li></ol></nav>
+    <h1 class="page-title d-flex flex-wrap align-items-center gap-2">
+      <span class="codigo fs-3">{{ exp.codigo }}</span> {{ estado(exp) }} {{ plazo(exp) }}
+    </h1>
+    <p class="page-subtitle">{{ exp.tipo_procedimiento.codigo }} — {{ exp.tipo_procedimiento.nombre }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <div class="btn-group">
+      <a class="btn btn-primary" href="{{ url_for('expedientes.cargo_pdf', exp_id=exp.id) }}"><i class="bi bi-file-earmark-pdf me-1"></i>Cargo de recepción</a>
+      <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Más documentos</span></button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{{ url_for('expedientes.cargo_pdf', exp_id=exp.id, ver=1) }}" target="_blank" rel="noopener"><i class="bi bi-eye me-2"></i>Ver cargo en el navegador</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('expedientes.hoja_ruta_pdf', exp_id=exp.id) }}"><i class="bi bi-signpost-split me-2"></i>Hoja de ruta (PDF)</a></li>
+      </ul>
+    </div>
+    {% if current_user.rol in ('administrador', 'mesa_partes') and exp.esta_abierto %}
+      <a class="btn btn-light border" href="{{ url_for('expedientes.editar', exp_id=exp.id) }}"><i class="bi bi-pencil-square me-1"></i>Editar</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if recien_creado %}
+<div class="alert alert-success d-flex flex-wrap align-items-center gap-3">
+  <i class="bi bi-check-circle-fill fs-3"></i>
+  <div class="flex-grow-1">
+    <div class="fw-bold">Solicitud registrada con el código {{ exp.codigo }}</div>
+    <div class="small">Fecha límite de atención: {{ exp.fecha_limite.strftime('%d/%m/%Y') }} ({{ exp.tipo_procedimiento.plazo_dias_habiles }} días hábiles). Se envió una constancia a {{ exp.solicitante_email or 'la bandeja del solicitante' }}.</div>
+  </div>
+  <a class="btn btn-success" href="{{ url_for('expedientes.cargo_pdf', exp_id=exp.id) }}"><i class="bi bi-download me-1"></i>Descargar cargo</a>
+</div>
+{% endif %}
+
+<div class="card mb-4"><div class="card-body">{{ flujo(exp) }}</div></div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    {% if exp.estado == 'observado' %}
+    <div class="alert alert-warning">
+      <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Observación vigente</div>
+      {{ exp.observacion_actual }}
+      {% if limite_subsanacion %}<div class="small mt-1">Plazo para subsanar: hasta el <strong>{{ limite_subsanacion.strftime('%d/%m/%Y') }}</strong> (Ley N.° 27444, art. 136).</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if exp.respuesta_final %}
+    <div class="alert alert-success"><div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Respuesta emitida</div>{{ exp.respuesta_final }}</div>
+    {% endif %}
+
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-info-circle"></i>Datos del expediente</div>
+      <div class="card-body">
+        <h2 class="h5 fw-bold mb-2">{{ exp.asunto }}</h2>
+        <p class="text-muted">{{ exp.descripcion }}</p>
+        <dl class="row meta mb-0">
+          <div class="col-sm-6"><dt>Solicitante</dt><dd>{{ exp.solicitante_nombre }}<div class="small text-muted fw-normal">DNI {{ exp.solicitante_dni }}{% if exp.solicitante_email %} · {{ exp.solicitante_email }}{% endif %}{% if exp.solicitante_telefono %} · {{ exp.solicitante_telefono }}{% endif %}</div></dd></div>
+          <div class="col-sm-6"><dt>Ubicación actual</dt><dd>{{ exp.oficina_actual.nombre }}<div class="small text-muted fw-normal">Responsable: {{ exp.servidor_asignado.nombre_completo if exp.servidor_asignado else 'sin asignar' }}</div></dd></div>
+          <div class="col-6 col-md-3"><dt>Modalidad</dt><dd>{{ exp.modalidad|capitalize }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Folios</dt><dd>{{ exp.folios }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Recepción</dt><dd>{{ exp.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Fecha límite</dt><dd>{{ exp.fecha_limite.strftime('%d/%m/%Y') }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Plazo TUPA</dt><dd>{{ exp.tipo_procedimiento.plazo_dias_habiles }} días hábiles</dd></div>
+          <div class="col-6 col-md-3"><dt>Calificación</dt><dd class="small">{{ exp.tipo_procedimiento.calificacion_label }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Registrado por</dt><dd class="small">{{ exp.registrado_por.nombre_completo if exp.registrado_por else '—' }}</dd></div>
+          <div class="col-6 col-md-3"><dt>Cierre</dt><dd>{{ exp.fecha_cierre.strftime('%d/%m/%Y') if exp.fecha_cierre else '—' }}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-paperclip"></i>Documentos ({{ exp.documentos|length }})</div>
+      {% if exp.documentos %}
+      <div class="list-group list-group-flush">
+        {% for d in exp.documentos %}
+        <div class="list-group-item d-flex align-items-center gap-3">
+          <i class="bi {{ 'bi-file-earmark-pdf text-danger' if d.extension == 'pdf' else ('bi-file-earmark-word text-primary' if d.extension == 'docx' else 'bi-file-earmark-image text-success') }} fs-4"></i>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold text-truncate">{{ d.nombre_original }}</div>
+            <div class="small text-muted">{{ d.tipo_label }} · {{ '%.1f'|format(d.tamano_bytes / 1024) }} KB · {{ d.fecha_subida.strftime('%d/%m/%Y %H:%M') }}{% if d.subido_por %} · {{ d.subido_por.nombre_completo }}{% endif %}</div>
+          </div>
+          <a class="btn btn-sm btn-soft" href="{{ url_for('expedientes.descargar_documento', doc_id=d.id) }}"><i class="bi bi-download"></i><span class="d-none d-sm-inline ms-1">Descargar</span></a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        {{ vacio('Sin documentos digitales', 'bi-paperclip', 'El expediente se presentó en soporte físico.') }}
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-signpost-split"></i>Historial de movimientos y proveídos</div>
+      <div class="card-body">
+        <ul class="timeline">
+          {% for m in exp.movimientos|reverse %}
+          <li>
+            <span class="tl-dot tl-{{ m.accion }}"><i class="bi {{ icono_accion(m.accion) }}"></i></span>
+            <div class="tl-card">
+              <div class="d-flex flex-wrap justify-content-between gap-1">
+                <strong>{{ m.accion_label }}</strong>
+                <span class="small text-muted"><i class="bi bi-clock me-1"></i>{{ m.fecha_movimiento.strftime('%d/%m/%Y %H:%M') }}</span>
+              </div>
+              <div class="small text-muted mb-1">
+                {% if m.accion == 'derivacion' %}{{ m.oficina_origen.sigla if m.oficina_origen }} <i class="bi bi-arrow-right"></i> <strong>{{ m.oficina_destino.sigla if m.oficina_destino }}</strong>{% else %}{{ m.oficina_destino.sigla if m.oficina_destino }}{% endif %}
+                · {{ m.usuario.nombre_completo if m.usuario else 'Sistema' }}
+                {% if m.estado_anterior and m.estado_anterior != m.estado_nuevo %}· {{ m.estado_anterior|estado_txt }} → {{ m.estado_nuevo|estado_txt }}{% endif %}
+              </div>
+              <div class="small">{{ m.proveido }}</div>
+              {% for d in m.documentos %}
+                <a class="small d-inline-flex align-items-center gap-1 mt-1 me-2" href="{{ url_for('expedientes.descargar_documento', doc_id=d.id) }}"><i class="bi bi-paperclip"></i>{{ d.nombre_original }}</a>
+              {% endfor %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="sticky-side">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-lightning-charge"></i>Acciones disponibles</div>
+        <div class="card-body">
+          {% if acciones %}
+          <ul class="nav accion-tabs flex-wrap mb-3" role="tablist">
+            {% for a in acciones %}
+            <li class="nav-item" role="presentation">
+              <button class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#acc-{{ a.clave }}" type="button" role="tab" aria-controls="acc-{{ a.clave }}" aria-selected="{{ 'true' if loop.first else 'false' }}"><i class="bi {{ a.icono }} me-1"></i>{{ a.etiqueta }}</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <div class="tab-content">
+            {% for a in acciones %}
+            <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="acc-{{ a.clave }}" role="tabpanel">
+              <form method="post" action="{{ url_for('expedientes.accion', exp_id=exp.id) }}" enctype="multipart/form-data"
+                    {% if a.clave in ('anular', 'archivar', 'atender') %}data-confirm="{{ {'anular': '¿Anular el expediente ' ~ exp.codigo ~ '? La anulación es definitiva.', 'archivar': '¿Archivar el expediente ' ~ exp.codigo ~ '? Ya no podrá recibir más acciones.', 'atender': '¿Emitir la respuesta final del expediente ' ~ exp.codigo ~ '? Se notificará al administrado.'}[a.clave] }}"{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="accion" value="{{ a.clave }}">
+                <p class="small text-muted">{{ a.descripcion }}</p>
+                {% if 'oficina' in a.campos %}
+                <div class="mb-3">
+                  <label class="form-label required" for="of-{{ a.clave }}">Oficina de destino</label>
+                  <select class="form-select" id="of-{{ a.clave }}" name="oficina_destino_id" required>
+                    <option value="">Seleccione…</option>
+                    {% for of in oficinas %}<option value="{{ of.id }}" {% if of.id == exp.tipo_procedimiento.oficina_destino_id %}selected{% endif %}>{{ of.sigla }} — {{ of.nombre }}</option>{% endfor %}
+                  </select>
+                </div>
+                {% endif %}
+                {% if 'servidor' in a.campos %}
+                <div class="mb-3">
+                  <label class="form-label required" for="serv-{{ a.clave }}">Servidor responsable</label>
+                  <select class="form-select" id="serv-{{ a.clave }}" name="servidor_id" required>
+                    <option value="">Seleccione…</option>
+                    {% for u in servidores %}<option value="{{ u.id }}" {% if u.id == exp.servidor_asignado_id %}selected{% endif %}>{{ u.nombre_completo }} ({{ u.rol_label }})</option>{% endfor %}
+                  </select>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                  <label class="form-label {% if a.requiere_proveido %}required{% endif %}" for="prov-{{ a.clave }}">{{ {'atender': 'Respuesta / resolución', 'observar': 'Detalle de la observación', 'subsanar': 'Sustento de la subsanación', 'anular': 'Motivo de la anulación'}.get(a.clave, 'Proveído') }}</label>
+                  <textarea class="form-control" id="prov-{{ a.clave }}" name="proveido" rows="3" {% if a.requiere_proveido %}required minlength="5"{% endif %} placeholder="{{ {'derivar': 'Ej.: Para evaluación técnica y emisión de informe.', 'atender': 'Ej.: Se otorga la licencia N.° 0451-2026-SGDE.', 'observar': 'Ej.: Adjuntar copia literal con antigüedad no mayor a 30 días.', 'subsanar': 'Ej.: Adjunto la copia literal actualizada.', 'anular': 'Ej.: Registro duplicado.', 'asignar': 'Indicaciones para el servidor (opcional).', 'archivar': 'Observaciones del archivo (opcional).'}.get(a.clave, '') }}"></textarea>
+                </div>
+                {% if a.tipo_adjunto %}
+                <div class="mb-3">
+                  <label class="form-label" for="arch-{{ a.clave }}">Adjuntar documento (opcional)</label>
+                  <input class="form-control" id="arch-{{ a.clave }}" type="file" name="archivo" accept=".pdf,.png,.jpg,.jpeg,.docx">
+                </div>
+                {% endif %}
+                <button class="btn btn-{{ 'primary' if a.estilo in ('primary', 'info', 'secondary') else a.estilo }} w-100" type="submit" data-loading="Procesando…"><i class="bi {{ a.icono }} me-1"></i>{{ a.etiqueta }}</button>
+              </form>
+            </div>
+            {% endfor %}
+          </div>
+          {% elif not exp.esta_abierto %}
+            {{ vacio('Expediente concluido', 'bi-lock', 'No admite más acciones del flujo.') }}
+          {% elif not puede_operar %}
+            {{ vacio('Solo lectura', 'bi-eye', 'El expediente no se encuentra en su bandeja.') }}
+          {% else %}
+            {{ vacio('Sin acciones para su rol en este estado', 'bi-hourglass', 'La oficina responsable continuará con la atención.') }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

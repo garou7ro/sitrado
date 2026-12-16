@@ -1,0 +1,146 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ 'Nueva solicitud' if current_user.rol == 'ciudadano' else 'Registrar expediente' }}{% endblock %}
+{% set es_ciudadano = current_user.rol == 'ciudadano' %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav aria-label="Ruta"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('expedientes.lista') }}">Expedientes</a></li><li class="breadcrumb-item active">Nuevo</li></ol></nav>
+    <h1 class="page-title">{{ 'Nueva solicitud virtual' if es_ciudadano else 'Registro en Mesa de Partes' }}</h1>
+    <p class="page-subtitle">{{ 'Complete los datos y adjunte sus documentos. Recibirá su cargo de recepción al instante.' if es_ciudadano else 'Registre solicitudes presenciales o virtuales y entregue el cargo de recepción.' }}</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-4">
+    <div class="col-xl-8">
+      <div class="card mb-4">
+        <div class="card-header"><span class="step-num" style="width:26px;height:26px;font-size:.8rem">1</span>Datos del solicitante</div>
+        <div class="card-body">
+          {% if es_ciudadano %}
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Nombre completo</label><input class="form-control" value="{{ current_user.nombre_completo }}" disabled></div>
+            <div class="col-md-3"><label class="form-label">DNI</label><input class="form-control" value="{{ current_user.dni }}" disabled></div>
+            <div class="col-md-3"><label class="form-label">Modalidad</label><input class="form-control" value="Virtual" disabled></div>
+            <div class="col-md-6"><label class="form-label">Correo de notificación</label><input class="form-control" value="{{ current_user.email }}" disabled></div>
+            <div class="col-md-6"><label class="form-label">Celular</label><input class="form-control" value="{{ current_user.telefono or '—' }}" disabled></div>
+          </div>
+          <div class="form-text mt-2"><i class="bi bi-info-circle"></i> Los datos provienen de su cuenta. Puede actualizarlos en <a href="{{ url_for('auth.perfil') }}">Mi perfil</a>.</div>
+          {% else %}
+          <div class="mb-3">
+            <span class="form-label d-block">Modalidad de ingreso</span>
+            <div class="btn-group" role="group" aria-label="Modalidad">
+              <input type="radio" class="btn-check" name="modalidad" id="modPresencial" value="presencial" {% if form.get('modalidad', 'presencial') == 'presencial' %}checked{% endif %}>
+              <label class="btn btn-outline-primary" for="modPresencial"><i class="bi bi-person-workspace me-1"></i>Presencial</label>
+              <input type="radio" class="btn-check" name="modalidad" id="modVirtual" value="virtual" {% if form.get('modalidad') == 'virtual' %}checked{% endif %}>
+              <label class="btn btn-outline-primary" for="modVirtual"><i class="bi bi-globe2 me-1"></i>Virtual</label>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label required" for="solicitante_dni">DNI</label>
+              <input class="form-control" id="solicitante_dni" name="solicitante_dni" value="{{ form.get('solicitante_dni', '') }}" maxlength="8" inputmode="numeric" pattern="\d{8}" required>
+            </div>
+            <div class="col-md-9">
+              <label class="form-label required" for="solicitante_nombre">Nombres y apellidos / razón social</label>
+              <input class="form-control" id="solicitante_nombre" name="solicitante_nombre" value="{{ form.get('solicitante_nombre', '') }}" maxlength="200" required>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label" for="solicitante_email">Correo electrónico</label>
+              <input class="form-control" id="solicitante_email" name="solicitante_email" type="email" value="{{ form.get('solicitante_email', '') }}" maxlength="140">
+              <div class="form-text">Se usará para enviar las notificaciones del trámite.</div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="solicitante_telefono">Celular</label>
+              <input class="form-control" id="solicitante_telefono" name="solicitante_telefono" value="{{ form.get('solicitante_telefono', '') }}" maxlength="9" pattern="9\d{8}">
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><span class="step-num" style="width:26px;height:26px;font-size:.8rem">2</span>Detalle de la solicitud</div>
+        <div class="card-body row g-3">
+          <div class="col-md-9">
+            <label class="form-label required" for="tipo_procedimiento_id">Procedimiento TUPA</label>
+            <select class="form-select" id="tipo_procedimiento_id" name="tipo_procedimiento_id" data-tupa-info="#fichaTupa" required>
+              <option value="">Seleccione el procedimiento…</option>
+              {% for tp in procedimientos %}
+              <option value="{{ tp.id }}" data-plazo="{{ tp.plazo_dias_habiles }}" data-costo="{{ tp.costo_soles }}" data-oficina="{{ tp.oficina_destino.nombre }}" data-calificacion="{{ tp.calificacion_label }}" data-requisitos="{{ tp.requisitos }}" {% if form.get('tipo_procedimiento_id') == tp.id|string %}selected{% endif %}>{{ tp.codigo }} — {{ tp.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label required" for="folios">N.° de folios</label>
+            <input class="form-control" id="folios" name="folios" type="number" min="1" max="2000" value="{{ form.get('folios', 1) }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label required" for="asunto">Asunto</label>
+            <input class="form-control" id="asunto" name="asunto" value="{{ form.get('asunto', '') }}" maxlength="240" data-maxlength-counter="#asuntoCont" placeholder="Ej.: Licencia de funcionamiento para bodega en Jr. Los Incas 245" required>
+            <div class="form-text text-end" id="asuntoCont"></div>
+          </div>
+          <div class="col-12">
+            <label class="form-label required" for="descripcion">Descripción / fundamento</label>
+            <textarea class="form-control" id="descripcion" name="descripcion" rows="4" required placeholder="Explique qué solicita y los documentos que adjunta.">{{ form.get('descripcion', '') }}</textarea>
+          </div>
+          {% if not es_ciudadano %}
+          <div class="col-12">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="derivar_directo" name="derivar_directo" value="1" {% if form.get('derivar_directo') %}checked{% endif %}>
+              <label class="form-check-label" for="derivar_directo">Derivar inmediatamente a la oficina responsable del procedimiento</label>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header"><span class="step-num" style="width:26px;height:26px;font-size:.8rem">3</span>Documentos adjuntos</div>
+        <div class="card-body">
+          <label class="dropzone" data-dropzone="#listaArchivos">
+            <i class="bi bi-cloud-arrow-up"></i>
+            <div class="fw-semibold mt-1">Arrastre sus archivos aquí o haga clic para seleccionarlos</div>
+            <div class="small text-muted">PDF, PNG, JPG o DOCX · hasta 5 archivos · máximo 10 MB en total{% if es_ciudadano %} · obligatorio en solicitudes virtuales{% endif %}</div>
+            <input class="visually-hidden" type="file" name="adjuntos" multiple accept=".pdf,.png,.jpg,.jpeg,.docx">
+          </label>
+          <ul class="file-list" id="listaArchivos"></ul>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 justify-content-end">
+        <a class="btn btn-light border" href="{{ url_for('expedientes.lista') }}">Cancelar</a>
+        <button class="btn btn-primary px-4" type="submit" data-loading="Registrando…"><i class="bi bi-send-check me-1"></i>{{ 'Presentar solicitud' if es_ciudadano else 'Registrar y generar cargo' }}</button>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <div class="sticky-side">
+        <div class="card d-none mb-3" id="fichaTupa">
+          <div class="card-header"><i class="bi bi-journal-check"></i>Ficha del procedimiento</div>
+          <div class="card-body">
+            <dl class="meta mb-2">
+              <dt>Plazo máximo</dt><dd data-f="plazo"></dd>
+              <dt>Derecho de trámite</dt><dd data-f="costo"></dd>
+              <dt>Oficina responsable</dt><dd data-f="oficina"></dd>
+              <dt>Calificación</dt><dd data-f="calificacion"></dd>
+            </dl>
+            <div class="small fw-semibold mb-1">Requisitos</div>
+            <ol class="req-list small text-muted mb-0" data-f="requisitos"></ol>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body small text-muted">
+            <div class="fw-semibold text-body mb-2"><i class="bi bi-lightbulb me-1 text-warning"></i>Antes de enviar</div>
+            <ul class="mb-0 ps-3">
+              <li>La fecha límite se calcula en <strong>días hábiles</strong> a partir del día siguiente.</li>
+              <li>Si falta algún requisito, la oficina podrá <strong>observar</strong> el expediente y tendrá 2 días hábiles para subsanarlo.</li>
+              <li>Conserve el <strong>cargo de recepción</strong>: su código QR permite verificar su autenticidad.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

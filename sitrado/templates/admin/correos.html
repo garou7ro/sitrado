@@ -1,0 +1,27 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import paginacion, vacio %}
+{% block title %}Correos enviados{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Correos enviados</h1>
+    <p class="page-subtitle">Bandeja de salida de las notificaciones enviadas por correo electrónico a los usuarios.</p>
+  </div>
+</div>
+<div class="card">
+  {% for c in pagina.items %}
+  <div class="noti-item">
+    <span class="noti-icon noti-info"><i class="bi bi-envelope"></i></span>
+    <div class="flex-grow-1 min-w-0">
+      <div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ c.asunto }}</strong><span class="small text-muted">{{ c.fecha_envio.strftime('%d/%m/%Y %H:%M') }}</span></div>
+      <div class="small text-muted mb-1">Para: {{ c.destinatario }}</div>
+      <div class="small" style="white-space: pre-line">{{ c.cuerpo }}</div>
+      {% if c.enlace %}<div class="small text-muted mt-1"><i class="bi bi-link-45deg"></i> Enlace personal de un solo uso (oculto por seguridad).</div>{% endif %}
+    </div>
+  </div>
+  {% else %}
+    {{ vacio('Aún no se han enviado correos', 'bi-envelope-open') }}
+  {% endfor %}
+  {{ paginacion(pagina, 'admin.correos') }}
+</div>
+{% endblock %}

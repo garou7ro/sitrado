@@ -1,0 +1,64 @@
+{% extends "layout_app.html" %}
+{% block title %}Procedimientos TUPA{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Procedimientos TUPA</h1>
+    <p class="page-subtitle">Plazo en días hábiles, derecho de trámite, calificación, requisitos y oficina responsable.</p>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalTupa" data-edit='{"id": "", "calificacion": "positivo", "plazo_dias_habiles": 5, "costo_soles": "0.00"}'><i class="bi bi-plus-lg me-1"></i>Nuevo procedimiento</button>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Código</th><th>Procedimiento</th><th>Oficina</th><th class="text-end">Plazo</th><th class="text-end">Derecho</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+      <tbody>
+        {% for tp in procedimientos %}
+        <tr class="{{ 'opacity-50' if not tp.activo }}">
+          <td class="codigo">{{ tp.codigo }}</td>
+          <td><div class="fw-semibold">{{ tp.nombre }}</div><div class="small text-muted">{{ tp.calificacion_label }} · {{ tp.requisitos_lista|length }} requisito(s)</div></td>
+          <td class="fw-semibold">{{ tp.oficina_destino.sigla }}</td>
+          <td class="text-end fw-semibold">{{ tp.plazo_dias_habiles }} d</td>
+          <td class="text-end text-nowrap">{{ 'Gratuito' if tp.costo_soles == 0 else 'S/ %.2f'|format(tp.costo_soles) }}</td>
+          <td>{% if tp.activo %}<span class="chip estado-atendido">Vigente</span>{% else %}<span class="chip estado-anulado">Baja lógica</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#modalTupa" data-edit='{{ {"id": tp.id, "codigo": tp.codigo, "nombre": tp.nombre, "descripcion": tp.descripcion, "plazo_dias_habiles": tp.plazo_dias_habiles, "costo_soles": "%.2f"|format(tp.costo_soles), "calificacion": tp.calificacion, "requisitos": tp.requisitos_lista|join("\n"), "oficina_destino_id": tp.oficina_destino_id}|tojson }}' aria-label="Editar {{ tp.codigo }}"><i class="bi bi-pencil"></i></button>
+            <form class="d-inline" method="post" action="{{ url_for('admin.estado_procedimiento', tp_id=tp.id) }}" data-confirm="¿{{ 'Dar de baja' if tp.activo else 'Reactivar' }} el procedimiento {{ tp.codigo }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm {{ 'btn-outline-danger' if tp.activo else 'btn-outline-success' }}" aria-label="Cambiar estado"><i class="bi {{ 'bi-toggle-on' if tp.activo else 'bi-toggle-off' }}"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="modalTupa" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <form class="modal-content" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="id">
+      <div class="modal-header"><h2 class="modal-title h5" data-modal-title data-nuevo="Nuevo procedimiento TUPA" data-editar="Editar procedimiento TUPA">Procedimiento</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+      <div class="modal-body row g-3">
+        <div class="col-md-3"><label class="form-label required" for="tpCodigo">Código</label><input class="form-control" id="tpCodigo" name="codigo" maxlength="20" required></div>
+        <div class="col-md-9"><label class="form-label required" for="tpNombre">Denominación</label><input class="form-control" id="tpNombre" name="nombre" maxlength="180" required></div>
+        <div class="col-md-4"><label class="form-label required" for="tpPlazo">Plazo (días hábiles)</label><input class="form-control" id="tpPlazo" name="plazo_dias_habiles" type="number" min="1" max="90" required></div>
+        <div class="col-md-4"><label class="form-label required" for="tpCosto">Derecho de trámite (S/)</label><input class="form-control" id="tpCosto" name="costo_soles" type="number" min="0" step="0.01" required></div>
+        <div class="col-md-4">
+          <label class="form-label required" for="tpCalif">Calificación</label>
+          <select class="form-select" id="tpCalif" name="calificacion">{% for c, l in calificaciones %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-12">
+          <label class="form-label required" for="tpOficina">Oficina responsable</label>
+          <select class="form-select" id="tpOficina" name="oficina_destino_id" required>{% for of in oficinas %}<option value="{{ of.id }}">{{ of.sigla }} — {{ of.nombre }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-12"><label class="form-label" for="tpReq">Requisitos (uno por línea)</label><textarea class="form-control" id="tpReq" name="requisitos" rows="4"></textarea></div>
+        <div class="col-12"><label class="form-label" for="tpDesc">Descripción</label><textarea class="form-control" id="tpDesc" name="descripcion" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

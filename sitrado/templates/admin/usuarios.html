@@ -1,0 +1,87 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import paginacion, vacio %}
+{% block title %}Usuarios y roles{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Usuarios y roles</h1>
+    <p class="page-subtitle">Cuentas de acceso, rol asignado, oficina y estado (baja lógica).</p>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalUsuario" data-edit='{"id": "", "rol": "servidor"}'><i class="bi bi-person-plus me-1"></i>Nuevo usuario</button>
+</div>
+<div class="card">
+  <form class="card-body border-bottom row g-2 align-items-end" method="get">
+    <div class="col-md-5"><label class="form-label small" for="q">Buscar</label><input class="form-control form-control-sm" id="q" name="q" value="{{ q }}" placeholder="DNI, nombre o correo"></div>
+    <div class="col-md-4">
+      <label class="form-label small" for="rolFiltro">Rol</label>
+      <select class="form-select form-select-sm" id="rolFiltro" name="rol"><option value="">Todos</option>{% for c, l in roles %}<option value="{{ c }}" {% if rol == c %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-3 d-flex gap-1"><button class="btn btn-primary btn-sm flex-fill"><i class="bi bi-funnel me-1"></i>Filtrar</button><a class="btn btn-light border btn-sm" href="{{ url_for('admin.usuarios') }}" aria-label="Limpiar"><i class="bi bi-x-lg"></i></a></div>
+  </form>
+  {% if pagina.items %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Usuario</th><th>DNI</th><th>Rol</th><th>Oficina</th><th>Último acceso</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+      <tbody>
+        {% for u in pagina.items %}
+        <tr class="{{ 'opacity-50' if not u.activo }}">
+          <td><div class="d-flex align-items-center gap-2"><span class="avatar" style="width:32px;height:32px;font-size:.72rem">{{ u.iniciales }}</span><div><div class="fw-semibold">{{ u.nombre_completo }}</div><div class="small text-muted">{{ u.email }}</div></div></div></td>
+          <td>{{ u.dni }}</td>
+          <td><span class="chip chip-plain {{ {'administrador': 'estado-anulado', 'mesa_partes': 'estado-registrado', 'jefe_oficina': 'estado-subsanado', 'servidor': 'estado-en_tramite', 'ciudadano': 'estado-archivado'}[u.rol] }}">{{ u.rol_label }}</span></td>
+          <td class="fw-semibold">{{ u.oficina.sigla if u.oficina else '—' }}</td>
+          <td class="small text-muted">{{ u.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acceso else 'Nunca' }}</td>
+          <td>
+            {% if not u.activo %}<span class="chip estado-anulado">Baja lógica</span>
+            {% elif u.esta_bloqueado %}<span class="chip estado-observado">Bloqueado</span>
+            {% else %}<span class="chip estado-atendido">Activo</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#modalUsuario" data-edit='{{ {"id": u.id, "dni": u.dni, "nombres": u.nombres, "apellidos": u.apellidos, "email": u.email, "telefono": u.telefono, "rol": u.rol, "oficina_id": u.oficina_id or ""}|tojson }}' aria-label="Editar {{ u.nombre_completo }}"><i class="bi bi-pencil"></i></button>
+            {% if u.id != current_user.id %}
+            <form class="d-inline" method="post" action="{{ url_for('admin.estado_usuario', u_id=u.id) }}" data-confirm="¿{{ 'Dar de baja' if u.activo else 'Reactivar' }} la cuenta de {{ u.nombre_completo }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm {{ 'btn-outline-danger' if u.activo else 'btn-outline-success' }}" aria-label="Cambiar estado"><i class="bi {{ 'bi-person-slash' if u.activo else 'bi-person-check' }}"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{{ vacio('No se encontraron usuarios', 'bi-people') }}{% endif %}
+  {{ paginacion(pagina, 'admin.usuarios') }}
+</div>
+
+<div class="modal fade" id="modalUsuario" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <form class="modal-content" method="post" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="id">
+      <div class="modal-header"><h2 class="modal-title h5" data-modal-title data-nuevo="Nuevo usuario" data-editar="Editar usuario">Usuario</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+      <div class="modal-body row g-3">
+        <div class="col-md-4"><label class="form-label required" for="uDni">DNI</label><input class="form-control" id="uDni" name="dni" maxlength="8" pattern="\d{8}" required></div>
+        <div class="col-md-8"><label class="form-label required" for="uNombres">Nombres</label><input class="form-control" id="uNombres" name="nombres" maxlength="100" required></div>
+        <div class="col-md-12"><label class="form-label required" for="uApellidos">Apellidos</label><input class="form-control" id="uApellidos" name="apellidos" maxlength="100" required></div>
+        <div class="col-md-7"><label class="form-label required" for="uEmail">Correo electrónico</label><input class="form-control" id="uEmail" name="email" type="email" maxlength="140" required></div>
+        <div class="col-md-5"><label class="form-label" for="uTel">Celular</label><input class="form-control" id="uTel" name="telefono" maxlength="9"></div>
+        <div class="col-md-6">
+          <label class="form-label required" for="uRol">Rol</label>
+          <select class="form-select" id="uRol" name="rol">{% for c, l in roles %}<option value="{{ c }}">{{ l }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="uOficina">Oficina</label>
+          <select class="form-select" id="uOficina" name="oficina_id"><option value="">— Sin oficina (ciudadano) —</option>{% for of in oficinas %}<option value="{{ of.id }}">{{ of.sigla }} — {{ of.nombre }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="uPass">Contraseña</label>
+          <input class="form-control" id="uPass" name="password" type="password" autocomplete="new-password" data-pw-meter="#uPwBarra">
+          <div class="pw-meter"><span id="uPwBarra"></span></div>
+          <div class="form-text"><span id="uPwBarra-texto"></span> <span data-pass-hint>Mínimo 8 caracteres, con letras y números.</span></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

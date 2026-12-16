@@ -1,0 +1,117 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import vacio %}
+{% block title %}Reportes{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Reportes gerenciales</h1>
+    <p class="page-subtitle">Consultas con filtros por fecha, oficina, procedimiento, estado y modalidad; exportables a PDF y Excel.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-3">
+    <div class="card">
+      <div class="list-group list-group-flush">
+        {% for clave, r in reportes.items() %}
+        <a class="list-group-item list-group-item-action d-flex gap-3 py-3 {% if r.clave == reporte.clave %}active{% endif %}" href="{{ url_for('reportes.indice', reporte=clave, **filtros_url) }}" {% if r.clave == reporte.clave %}aria-current="true"{% endif %}>
+          <i class="bi {{ r.icono }} fs-5"></i>
+          <span><span class="d-block fw-semibold small">{{ r.titulo }}</span><span class="d-block small {{ 'text-white-50' if r.clave == reporte.clave else 'text-muted' }}">{{ r.descripcion }}</span></span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-9">
+    <form class="card mb-4" method="get">
+      <input type="hidden" name="reporte" value="{{ reporte.clave }}">
+      <div class="card-header"><i class="bi bi-funnel"></i>Filtros</div>
+      <div class="card-body row g-2 align-items-end">
+        <div class="col-6 col-md-3">
+          <label class="form-label small" for="fecha_inicio">Desde</label>
+          <input class="form-control form-control-sm" type="date" id="fecha_inicio" name="fecha_inicio" value="{{ filtros.fecha_inicio.isoformat() if filtros.fecha_inicio else '' }}">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small" for="fecha_fin">Hasta</label>
+          <input class="form-control form-control-sm" type="date" id="fecha_fin" name="fecha_fin" value="{{ filtros.fecha_fin.isoformat() if filtros.fecha_fin else '' }}">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small" for="oficina_id">Oficina</label>
+          <select class="form-select form-select-sm" id="oficina_id" name="oficina_id" {% if current_user.rol == 'jefe_oficina' %}disabled{% endif %}>
+            <option value="">Todas</option>
+            {% for of in oficinas %}<option value="{{ of.id }}" {% if filtros.oficina_id == of.id %}selected{% endif %}>{{ of.sigla }} — {{ of.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small" for="tupa_id">Procedimiento</label>
+          <select class="form-select form-select-sm" id="tupa_id" name="tupa_id">
+            <option value="">Todos</option>
+            {% for tp in procedimientos %}<option value="{{ tp.id }}" {% if filtros.tupa_id == tp.id %}selected{% endif %}>{{ tp.codigo }} — {{ tp.nombre|truncate(40) }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small" for="estado">Estado</label>
+          <select class="form-select form-select-sm" id="estado" name="estado">
+            <option value="">Todos</option>
+            {% for code, label in estados %}<option value="{{ code }}" {% if filtros.estado == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label small" for="modalidad">Modalidad</label>
+          <select class="form-select form-select-sm" id="modalidad" name="modalidad">
+            <option value="">Todas</option>
+            <option value="virtual" {% if filtros.modalidad == 'virtual' %}selected{% endif %}>Virtual</option>
+            <option value="presencial" {% if filtros.modalidad == 'presencial' %}selected{% endif %}>Presencial</option>
+          </select>
+        </div>
+        <div class="col-md-6 d-flex gap-2">
+          <button class="btn btn-primary btn-sm px-3" type="submit"><i class="bi bi-funnel me-1"></i>Aplicar</button>
+          <a class="btn btn-light border btn-sm" href="{{ url_for('reportes.indice', reporte=reporte.clave) }}">Limpiar</a>
+        </div>
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="card-header flex-wrap justify-content-between">
+        <span class="d-flex align-items-center gap-2"><i class="bi {{ reporte.icono }}"></i>{{ reporte.titulo }}</span>
+        <span class="d-flex gap-2">
+          <a class="btn btn-sm btn-outline-danger" href="{{ url_for('reportes.exportar', clave=reporte.clave, formato='pdf', **filtros_url) }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+          <a class="btn btn-sm btn-outline-success" href="{{ url_for('reportes.exportar', clave=reporte.clave, formato='excel', **filtros_url) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        </span>
+      </div>
+      <div class="px-3 pt-3 small text-muted"><i class="bi bi-sliders me-1"></i>{{ descripcion_filtros }} · {{ total_expedientes }} expediente(s) analizados</div>
+      {% if filas and columna_grafico is not none %}
+      <div class="card-body pb-0"><div class="chart-box sm"><canvas id="grafReporte" role="img" aria-label="Gráfico del reporte"></canvas></div></div>
+      <script type="application/json" id="datos-reporte">{{ {'labels': filas|map('first')|map('truncate', 32)|list, 'values': filas|map(attribute=columna_grafico)|list, 'serie': reporte.columnas[columna_grafico]}|tojson }}</script>
+      {% endif %}
+      {% if filas %}
+      <div class="table-responsive mt-3">
+        <table class="table table-hover table-sm">
+          <thead><tr>{% for c in reporte.columnas %}<th class="{{ 'text-end' if loop.index0 in reporte.numericas }}">{{ c }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for fila in filas %}
+            <tr>
+              {% for v in fila %}
+                {% if reporte.clave == 'detalle' and loop.first %}
+                  <td class="codigo">{{ v }}</td>
+                {% else %}
+                  <td class="{{ 'text-end fw-semibold' if loop.index0 in reporte.numericas }} {{ 'text-danger' if reporte.columnas[loop.index0] in ('Vencidos', '% vencido') and v and v != 0 }}">{{ v }}{% if reporte.columnas[loop.index0].startswith('%') %} %{% endif %}</td>
+                {% endif %}
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ vacio('Sin datos para los filtros seleccionados', 'bi-bar-chart', 'Amplíe el rango de fechas o quite algún filtro.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}?v={{ version }}"></script>
+{% endblock %}

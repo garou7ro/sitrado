@@ -1,0 +1,106 @@
+{% extends "layout_app.html" %}
+{% from "_macros.html" import estado, plazo, paginacion, vacio %}
+{% block title %}Expedientes{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ 'Mis trámites' if current_user.rol == 'ciudadano' else 'Bandeja de expedientes' }}</h1>
+    <p class="page-subtitle">
+      {% if current_user.rol == 'jefe_oficina' %}Expedientes que se encuentran en {{ current_user.oficina.nombre }}.
+      {% elif current_user.rol == 'servidor' %}Expedientes de su oficina y los asignados a usted.
+      {% elif current_user.rol == 'ciudadano' %}Solicitudes que presentó ante la municipalidad.
+      {% else %}Todos los expedientes registrados en la entidad.{% endif %}
+    </p>
+  </div>
+  {% if current_user.rol in ('administrador', 'mesa_partes', 'ciudadano') %}
+  <a class="btn btn-primary" href="{{ url_for('expedientes.nuevo') }}"><i class="bi bi-file-earmark-plus me-1"></i>{{ 'Nueva solicitud' if current_user.rol == 'ciudadano' else 'Registrar expediente' }}</a>
+  {% endif %}
+</div>
+
+<ul class="nav nav-pills-soft mb-3 flex-nowrap overflow-auto">
+  {% for clave, etiqueta, icono in bandejas %}
+  <li class="nav-item"><a class="nav-link text-nowrap {% if filtros.bandeja == clave %}active{% endif %}" href="{{ url_for('expedientes.lista', bandeja=clave) }}"><i class="bi {{ icono }} me-1"></i>{{ etiqueta }}</a></li>
+  {% endfor %}
+</ul>
+
+<div class="card">
+  <form class="card-body border-bottom row g-2 align-items-end" method="get">
+    <input type="hidden" name="bandeja" value="{{ filtros.bandeja }}">
+    <div class="col-md-4 col-lg-3">
+      <label class="form-label small" for="q">Buscar</label>
+      <input class="form-control form-control-sm" id="q" name="q" value="{{ filtros.q }}" placeholder="Código, DNI, nombre o asunto">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="estado">Estado</label>
+      <select class="form-select form-select-sm" id="estado" name="estado">
+        <option value="">Todos</option>
+        {% for code, label in estados %}<option value="{{ code }}" {% if filtros.estado == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="plazo">Plazo</label>
+      <select class="form-select form-select-sm" id="plazo" name="plazo">
+        <option value="">Todos</option>
+        {% for code, label in [('en_plazo', 'En plazo'), ('por_vencer', 'Por vencer'), ('vencido', 'Vencido')] %}<option value="{{ code }}" {% if filtros.plazo == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small" for="tupa_id">Procedimiento</label>
+      <select class="form-select form-select-sm" id="tupa_id" name="tupa_id">
+        <option value="">Todos</option>
+        {% for tp in procedimientos %}<option value="{{ tp.id }}" {% if filtros.tupa_id == tp.id %}selected{% endif %}>{{ tp.codigo }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if current_user.rol in ('administrador', 'mesa_partes') %}
+    <div class="col-6 col-md-2 col-lg-2">
+      <label class="form-label small" for="oficina_id">Oficina</label>
+      <select class="form-select form-select-sm" id="oficina_id" name="oficina_id">
+        <option value="">Todas</option>
+        {% for of in oficinas %}<option value="{{ of.id }}" {% if filtros.oficina_id == of.id %}selected{% endif %}>{{ of.sigla }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="col-12 col-lg-1 d-flex gap-1">
+      <button class="btn btn-primary btn-sm flex-fill" type="submit" aria-label="Filtrar"><i class="bi bi-funnel"></i></button>
+      <a class="btn btn-light border btn-sm" href="{{ url_for('expedientes.lista', bandeja=filtros.bandeja) }}" aria-label="Limpiar filtros"><i class="bi bi-x-lg"></i></a>
+    </div>
+  </form>
+
+  {% if pagina.items %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Expediente</th><th>Asunto / procedimiento</th>
+          {% if current_user.rol != 'ciudadano' %}<th>Solicitante</th>{% endif %}
+          <th>Ubicación</th><th>Estado</th><th>Plazo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in pagina.items %}
+        <tr data-href="{{ url_for('expedientes.detalle', exp_id=e.id) }}">
+          <td>
+            <a class="codigo" href="{{ url_for('expedientes.detalle', exp_id=e.id) }}">{{ e.codigo }}</a>
+            <div class="small text-muted"><i class="bi {{ 'bi-globe2' if e.modalidad == 'virtual' else 'bi-person-workspace' }}"></i> {{ e.fecha_registro.strftime('%d/%m/%Y') }}</div>
+          </td>
+          <td class="td-trunc" style="max-width:280px">
+            <div class="fw-semibold text-truncate">{{ e.asunto }}</div>
+            <div class="small text-muted text-truncate">{{ e.tipo_procedimiento.codigo }} · {{ e.tipo_procedimiento.nombre }}</div>
+          </td>
+          {% if current_user.rol != 'ciudadano' %}
+          <td class="small"><div class="text-truncate" style="max-width:180px">{{ e.solicitante_nombre }}</div><div class="text-muted">DNI {{ e.solicitante_dni }}</div></td>
+          {% endif %}
+          <td class="small"><span class="fw-semibold">{{ e.oficina_actual.sigla }}</span><div class="text-muted text-truncate" style="max-width:150px">{{ e.servidor_asignado.nombre_completo if e.servidor_asignado else 'Sin asignar' }}</div></td>
+          <td>{{ estado(e) }}</td>
+          <td>{{ plazo(e) }}<div class="small text-muted mt-1">Límite {{ e.fecha_limite.strftime('%d/%m/%Y') }}</div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ vacio('No hay expedientes que coincidan con los filtros', 'bi-folder-x', 'Pruebe con otra bandeja o limpie los filtros.') }}
+  {% endif %}
+  {{ paginacion(pagina, 'expedientes.lista') }}
+</div>
+{% endblock %}

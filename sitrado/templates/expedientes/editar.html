@@ -1,0 +1,38 @@
+{% extends "layout_app.html" %}
+{% block title %}Editar {{ exp.codigo }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav aria-label="Ruta"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('expedientes.lista') }}">Expedientes</a></li><li class="breadcrumb-item"><a href="{{ url_for('expedientes.detalle', exp_id=exp.id) }}">{{ exp.codigo }}</a></li><li class="breadcrumb-item active">Editar</li></ol></nav>
+    <h1 class="page-title">Editar datos del expediente</h1>
+    <p class="page-subtitle">Si cambia el procedimiento TUPA, la fecha límite se recalcula desde la fecha de recepción.</p>
+  </div>
+</div>
+<div class="card" style="max-width:860px">
+  <form class="card-body row g-3" method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-9">
+      <label class="form-label required" for="tipo_procedimiento_id">Procedimiento TUPA</label>
+      <select class="form-select" id="tipo_procedimiento_id" name="tipo_procedimiento_id" required>
+        {% for tp in procedimientos %}<option value="{{ tp.id }}" {% if tp.id == exp.tipo_procedimiento_id %}selected{% endif %}>{{ tp.codigo }} — {{ tp.nombre }} ({{ tp.plazo_dias_habiles }} d)</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label required" for="folios">Folios</label>
+      <input class="form-control" id="folios" name="folios" type="number" min="1" max="2000" value="{{ exp.folios }}" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label required" for="asunto">Asunto</label>
+      <input class="form-control" id="asunto" name="asunto" value="{{ exp.asunto }}" maxlength="240" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label required" for="descripcion">Descripción</label>
+      <textarea class="form-control" id="descripcion" name="descripcion" rows="5" required>{{ exp.descripcion }}</textarea>
+    </div>
+    <div class="col-12 d-flex gap-2 justify-content-end">
+      <a class="btn btn-light border" href="{{ url_for('expedientes.detalle', exp_id=exp.id) }}">Cancelar</a>
+      <button class="btn btn-primary" type="submit" data-loading="Guardando…"><i class="bi bi-save me-1"></i>Guardar cambios</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
