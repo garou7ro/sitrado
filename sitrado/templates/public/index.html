@@ -1,0 +1,91 @@
+{% extends "layout_public.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <section class="hero mb-5">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-7">
+        <span class="eyebrow mb-3"><i class="bi bi-shield-check"></i> Atención 24/7 · Plazos según TUPA</span>
+        <h1 class="mb-3">Presente y siga sus trámites municipales sin hacer colas</h1>
+        <p class="lead mb-4">Mesa de Partes Virtual de la {{ config.SITRADO_ENTIDAD }}. Registre solicitudes con sus documentos, obtenga su cargo de recepción al instante y conozca en qué oficina está su expediente.</p>
+        <form class="hero-search d-flex gap-2 mb-4" action="{{ url_for('public.consulta_ciudadana') }}" method="get" role="search">
+          <label class="visually-hidden" for="criterioHero">Código de expediente o DNI</label>
+          <input id="criterioHero" class="form-control" name="criterio" placeholder="Código (EXP-2026-00001) o DNI de 8 dígitos" required maxlength="20">
+          <button class="btn btn-primary px-4" type="submit"><i class="bi bi-search me-1"></i>Consultar</button>
+        </form>
+        <div class="d-flex flex-wrap gap-4">
+          <div class="hero-stat"><strong>{{ procedimientos|length }}</strong><span>procedimientos TUPA en línea</span></div>
+          <div class="hero-stat"><strong>{{ oficinas_count }}</strong><span>oficinas conectadas</span></div>
+          <div class="hero-stat"><strong>{{ resueltos }}</strong><span>expedientes atendidos</span></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="hero-card">
+          <div class="small-caps text-white-50 mb-2">Así avanza su expediente</div>
+          <div class="linea"><span class="step-num">1</span><span><strong>Registro</strong> · número de expediente y cargo PDF con QR</span></div>
+          <div class="linea"><span class="step-num">2</span><span><strong>Derivación</strong> · a la oficina responsable con proveído</span></div>
+          <div class="linea"><span class="step-num">3</span><span><strong>Evaluación</strong> · observación y subsanación si corresponde</span></div>
+          <div class="linea"><span class="step-num">4</span><span><strong>Respuesta</strong> · notificación en el sistema y por correo</span></div>
+          <div class="d-flex gap-2 mt-3">
+            {% if current_user.is_authenticated %}
+              <a class="btn btn-light fw-bold flex-fill" href="{{ url_for('panel.dashboard') }}">Ir a mi panel</a>
+            {% else %}
+              <a class="btn btn-light fw-bold flex-fill" href="{{ url_for('auth.registro_ciudadano') }}">Crear cuenta ciudadana</a>
+              <a class="btn btn-outline-light flex-fill" href="{{ url_for('auth.login') }}">Ingresar</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-5">
+    <div class="row g-4">
+      {% for icono, titulo, texto in [
+        ('bi-cloud-arrow-up', 'Mesa de Partes Virtual', 'Presente solicitudes con documentos PDF, imágenes o Word desde cualquier dispositivo.'),
+        ('bi-calendar2-check', 'Plazos garantizados', 'La fecha límite se calcula en días hábiles según el TUPA, excluyendo feriados.'),
+        ('bi-geo-alt', 'Seguimiento transparente', 'Conozca la oficina, el estado y el historial completo de su expediente.'),
+        ('bi-shield-lock', 'Seguro y auditable', 'Accesos por rol, contraseñas cifradas y registro de cada operación.')] %}
+      <div class="col-sm-6 col-lg-3">
+        <div class="card h-100 card-hover">
+          <div class="card-body">
+            <div class="feature-icon mb-3"><i class="bi {{ icono }}"></i></div>
+            <h2 class="h6 fw-bold">{{ titulo }}</h2>
+            <p class="small text-muted mb-0">{{ texto }}</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+      <div>
+        <h2 class="section-title h3 mb-1">Procedimientos más solicitados</h2>
+        <p class="text-muted mb-0">Requisitos, plazo y derecho de trámite según el Texto Único de Procedimientos Administrativos.</p>
+      </div>
+      <a class="btn btn-soft" href="{{ url_for('public.catalogo_tupa') }}">Ver catálogo completo <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-3">
+      {% for tp in procedimientos[:6] %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card tupa-card h-100">
+          <div class="card-body d-flex gap-3">
+            <div class="text-center flex-shrink-0" style="min-width:64px">
+              <div class="plazo">{{ tp.plazo_dias_habiles }}</div>
+              <div class="small text-muted">días hábiles</div>
+            </div>
+            <div class="min-w-0">
+              <div class="small-caps">{{ tp.codigo }} · {{ tp.oficina_destino.sigla }}</div>
+              <div class="fw-semibold">{{ tp.nombre }}</div>
+              <div class="small text-muted mt-1">Derecho: {{ 'Gratuito' if tp.costo_soles == 0 else 'S/ %.2f'|format(tp.costo_soles) }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

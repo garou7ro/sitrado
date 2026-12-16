@@ -1,0 +1,62 @@
+{% extends "layout_public.html" %}
+{% block title %}Iniciar sesión{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-split">
+    <div class="auth-aside d-flex flex-column justify-content-between">
+      <div>
+        <div class="small-caps text-white-50">SITRADO</div>
+        <h1 class="h3 fw-bold mt-2 mb-4">Trámite documentario sin papel, con plazos bajo control.</h1>
+        <ul>
+          <li><i class="bi bi-check2-circle"></i><span>Registro virtual o presencial con cargo PDF y código QR.</span></li>
+          <li><i class="bi bi-check2-circle"></i><span>Derivaciones con proveído e historial completo.</span></li>
+          <li><i class="bi bi-check2-circle"></i><span>Alertas de plazos por vencer y vencidos.</span></li>
+          <li><i class="bi bi-check2-circle"></i><span>Reportes gerenciales en PDF y Excel.</span></li>
+        </ul>
+      </div>
+      <div class="small text-white-50">{{ config.SITRADO_ENTIDAD }}</div>
+    </div>
+    <div class="card">
+      <div class="card-body p-4 p-lg-5">
+        <h2 class="h4 fw-bold mb-1">Iniciar sesión</h2>
+        <p class="text-muted mb-4">Ingrese con su correo electrónico o DNI.</p>
+        <form method="post" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="identificador">Correo electrónico o DNI</label>
+            <input class="form-control form-control-lg" id="identificador" name="identificador" value="{{ identificador }}" autocomplete="username" required autofocus>
+          </div>
+          <div class="mb-2">
+            <div class="d-flex justify-content-between">
+              <label class="form-label" for="password">Contraseña</label>
+              <a class="small" href="{{ url_for('auth.recuperar_contrasena') }}">¿Olvidó su contraseña?</a>
+            </div>
+            <div class="input-group">
+              <input class="form-control form-control-lg" id="password" name="password" type="password" autocomplete="current-password" required>
+              <button class="btn btn-light border" type="button" data-toggle-password="#password" aria-label="Mostrar contraseña"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" id="recordar" name="recordar" value="1">
+            <label class="form-check-label small" for="recordar">Mantener la sesión iniciada en este equipo</label>
+          </div>
+          <button class="btn btn-primary btn-lg w-100" type="submit" data-loading="Ingresando…">Ingresar</button>
+        </form>
+        <p class="text-center small text-muted mt-4 mb-0">¿Es ciudadano y no tiene cuenta? <a href="{{ url_for('auth.registro_ciudadano') }}" class="fw-semibold">Regístrese aquí</a></p>
+
+        {% if config.SITRADO_MODO_DEMO %}
+        <div class="demo-creds border rounded-3 p-3 mt-4">
+          <div class="fw-semibold mb-2"><i class="bi bi-lightning-charge me-1"></i>Acceso rápido por perfil</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for etiqueta, correo in [('Administrador', 'admin@sitrado.test'), ('Mesa de Partes', 'mesapartes@sitrado.test'), ('Jefe de Oficina', 'jefe.gidu@sitrado.test'), ('Servidor', 'servidor.gidu@sitrado.test'), ('Ciudadano', 'ciudadano1@correo.test')] %}
+              <button type="button" class="btn btn-soft" data-fill-user="{{ correo }}" data-fill-pass="{{ demo_password }}">{{ etiqueta }}</button>
+            {% endfor %}
+          </div>
+          <div class="text-muted mt-2">Seleccione un perfil para completar las credenciales de acceso.</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

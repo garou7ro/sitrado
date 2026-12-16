@@ -1,0 +1,27 @@
+{% extends "layout_public.html" %}
+{% block title %}Recuperar contraseña{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="card-body p-4 p-lg-5">
+      <div class="feature-icon mb-3"><i class="bi bi-key"></i></div>
+      <h1 class="h4 fw-bold mb-1">Recuperar contraseña</h1>
+      <p class="text-muted mb-4">Ingrese el correo de su cuenta. Le enviaremos un enlace seguro, válido por 1 hora y de un solo uso.</p>
+      <form method="post" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label required" for="email">Correo electrónico</label>
+        <input class="form-control form-control-lg mb-4" id="email" name="email" type="email" autocomplete="email" required autofocus>
+        <button class="btn btn-primary btn-lg w-100" type="submit" data-loading="Enviando…">Enviar enlace</button>
+      </form>
+      {% if enlace_demo %}
+      <div class="alert alert-info mt-4 small mb-0">
+        <div class="fw-semibold mb-1"><i class="bi bi-envelope-open me-1"></i>Enlace de restablecimiento generado</div>
+        También puede continuar directamente desde aquí:
+        <a class="d-block text-break mt-1 fw-semibold" href="{{ enlace_demo }}">Abrir enlace de restablecimiento</a>
+      </div>
+      {% endif %}
+      <p class="text-center small mt-4 mb-0"><a href="{{ url_for('auth.login') }}"><i class="bi bi-arrow-left me-1"></i>Volver a iniciar sesión</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

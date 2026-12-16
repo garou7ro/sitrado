@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SITRADO: Sistema Web de Trámite Documentario y Mesa de Partes Virtual de la {{ config.SITRADO_ENTIDAD }}.">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}SITRADO{% endblock %} · Mesa de Partes Virtual</title>
+  <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ version }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+  {% block layout %}{% endblock %}
+
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+    <div class="toast-stack" role="status" aria-live="polite">
+      {% for categoria, mensaje in mensajes %}
+        {% set icono = {'success': 'bi-check-circle-fill', 'danger': 'bi-x-octagon-fill', 'warning': 'bi-exclamation-triangle-fill'}.get(categoria, 'bi-info-circle-fill') %}
+        <div class="alert alert-{{ categoria }} alert-dismissible fade show d-flex gap-2 align-items-start" {% if categoria in ('success', 'info') %}data-autohide{% endif %}>
+          <i class="bi {{ icono }} mt-1"></i>
+          <div class="flex-grow-1">{{ mensaje }}</div>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="modalConfirmarTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-body p-4 text-center">
+          <div class="feature-icon mx-auto mb-3 bg-warning-subtle text-warning-emphasis"><i class="bi bi-shield-exclamation"></i></div>
+          <h2 class="h5 fw-bold" id="modalConfirmarTitulo">Confirmar operación</h2>
+          <p class="text-muted mb-0" id="modalConfirmarTexto"></p>
+        </div>
+        <div class="modal-footer border-0 justify-content-center pb-4 pt-0">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="modalConfirmarAceptar">Sí, continuar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+  {% block scripts %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/app.js') }}?v={{ version }}"></script>
+</body>
+</html>

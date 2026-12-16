@@ -1,0 +1,70 @@
+{% extends "layout_app.html" %}
+{% block title %}Mi perfil{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Mi perfil</h1>
+    <p class="page-subtitle">Datos de su cuenta, contacto y seguridad.</p>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body text-center p-4">
+        <span class="avatar lg mb-3">{{ current_user.iniciales }}</span>
+        <h2 class="h5 fw-bold mb-0">{{ current_user.nombre_completo }}</h2>
+        <div class="text-muted small mb-3">{{ current_user.rol_label }}{% if current_user.oficina %} · {{ current_user.oficina.nombre }}{% endif %}</div>
+        <dl class="meta text-start small mb-0">
+          <dt>DNI</dt><dd>{{ current_user.dni }}</dd>
+          <dt>Cuenta creada</dt><dd>{{ current_user.creado_en.strftime('%d/%m/%Y') }}</dd>
+          <dt>Último acceso</dt><dd>{{ current_user.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if current_user.ultimo_acceso else '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-person-lines-fill"></i>Datos de contacto</div>
+      <div class="card-body">
+        <form method="post" class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="operacion" value="contacto">
+          <div class="col-md-7">
+            <label class="form-label required" for="email">Correo electrónico</label>
+            <input class="form-control" id="email" name="email" type="email" value="{{ current_user.email }}" required>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="telefono">Celular</label>
+            <input class="form-control" id="telefono" name="telefono" value="{{ current_user.telefono }}" maxlength="9" pattern="9\d{8}">
+          </div>
+          <div class="col-12"><button class="btn btn-primary" type="submit">Guardar cambios</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-shield-lock"></i>Cambiar contraseña</div>
+      <div class="card-body">
+        <form method="post" class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="operacion" value="password">
+          <div class="col-12">
+            <label class="form-label required" for="password_actual">Contraseña actual</label>
+            <input class="form-control" id="password_actual" name="password_actual" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="password">Nueva contraseña</label>
+            <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" data-pw-meter="#pwBarra" required>
+            <div class="pw-meter"><span id="pwBarra"></span></div>
+            <div class="form-text"><span id="pwBarra-texto"></span> Mínimo 8 caracteres, con letras y números.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="confirm_password">Confirmar nueva contraseña</label>
+            <input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+          </div>
+          <div class="col-12"><button class="btn btn-primary" type="submit">Actualizar contraseña</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

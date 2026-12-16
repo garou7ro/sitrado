@@ -1,0 +1,55 @@
+{% extends "layout_public.html" %}
+{% block title %}Crear cuenta ciudadana{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card" style="max-width:640px">
+    <div class="card-body p-4 p-lg-5">
+      <h1 class="h4 fw-bold mb-1">Crear cuenta ciudadana</h1>
+      <p class="text-muted mb-4">Con su cuenta podrá presentar solicitudes virtuales, subsanar observaciones y recibir notificaciones.</p>
+      <form method="post" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label required" for="dni">DNI</label>
+            <input class="form-control" id="dni" name="dni" value="{{ form.dni }}" inputmode="numeric" pattern="\d{8}" maxlength="8" required>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label required" for="nombres">Nombres</label>
+            <input class="form-control" id="nombres" name="nombres" value="{{ form.nombres }}" maxlength="100" autocomplete="given-name" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label required" for="apellidos">Apellidos</label>
+            <input class="form-control" id="apellidos" name="apellidos" value="{{ form.apellidos }}" maxlength="100" autocomplete="family-name" required>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label required" for="email">Correo electrónico</label>
+            <input class="form-control" id="email" name="email" type="email" value="{{ form.email }}" maxlength="140" autocomplete="email" required>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="telefono">Celular</label>
+            <input class="form-control" id="telefono" name="telefono" value="{{ form.telefono }}" inputmode="tel" pattern="9\d{8}" maxlength="9" placeholder="9XXXXXXXX">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="password">Contraseña</label>
+            <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" data-pw-meter="#pwBarra" required>
+            <div class="pw-meter"><span id="pwBarra"></span></div>
+            <div class="form-text"><span id="pwBarra-texto"></span> Mínimo 8 caracteres, con letras y números.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="confirm_password">Confirmar contraseña</label>
+            <input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="acepta" name="acepta" value="1" {% if form.acepta %}checked{% endif %} required>
+              <label class="form-check-label small" for="acepta">Autorizo el tratamiento de mis datos personales para la gestión de mis trámites, conforme a la Ley N.° 29733.</label>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg w-100 mt-4" type="submit" data-loading="Creando cuenta…">Crear cuenta</button>
+      </form>
+      <p class="text-center small text-muted mt-4 mb-0">¿Ya tiene cuenta? <a class="fw-semibold" href="{{ url_for('auth.login') }}">Inicie sesión</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set endpoint = request.endpoint or '' %}
+{% block layout %}
+<nav class="navbar navbar-expand-lg public-nav sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('public.index') }}">
+      <span>SITRADO<small>Mesa de Partes Virtual</small></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navPublico" aria-controls="navPublico" aria-expanded="false" aria-label="Abrir menú">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navPublico">
+      <ul class="navbar-nav mx-lg-auto gap-lg-2">
+        <li class="nav-item"><a class="nav-link {% if endpoint == 'public.index' %}active{% endif %}" href="{{ url_for('public.index') }}">Inicio</a></li>
+        <li class="nav-item"><a class="nav-link {% if endpoint == 'public.consulta_ciudadana' %}active{% endif %}" href="{{ url_for('public.consulta_ciudadana') }}">Consulta de trámite</a></li>
+        <li class="nav-item"><a class="nav-link {% if endpoint == 'public.catalogo_tupa' %}active{% endif %}" href="{{ url_for('public.catalogo_tupa') }}">Procedimientos TUPA</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Cambiar tema claro u oscuro"><i data-theme-icon class="bi bi-moon-stars"></i></button>
+        {% if current_user.is_authenticated %}
+          <a class="btn btn-primary" href="{{ url_for('panel.dashboard') }}"><i class="bi bi-grid-1x2 me-1"></i>Ir a mi panel</a>
+        {% else %}
+          <a class="btn btn-light border" href="{{ url_for('auth.registro_ciudadano') }}">Crear cuenta</a>
+          <a class="btn btn-primary" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i>Ingresar</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main id="contenido" tabindex="-1">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="public-footer py-4 mt-5">
+  <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
+    <span><strong>SITRADO</strong> · {{ config.SITRADO_ENTIDAD }} — {{ config.SITRADO_REGION }}</span>
+    <span>Atención: lunes a viernes de 08:00 a 16:30 · Plataforma virtual disponible las 24 horas</span>
+  </div>
+</footer>
+{% endblock %}

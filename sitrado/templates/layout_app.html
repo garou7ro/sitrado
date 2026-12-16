@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% set endpoint = request.endpoint or '' %}
+{% macro enlace(destino, icono, texto, activo=False, insignia=0, tono='danger') -%}
+  <a class="nav-link {% if activo %}active{% endif %}" href="{{ destino }}" {% if activo %}aria-current="page"{% endif %}>
+    <i class="bi {{ icono }}"></i><span>{{ texto }}</span>
+    {% if insignia %}<span class="badge rounded-pill text-bg-{{ tono }}">{{ insignia }}</span>{% endif %}
+  </a>
+{%- endmacro %}
+
+{% block layout %}
+<aside class="sidebar" id="sidebar" aria-label="Menú principal">
+  <a class="brand" href="{{ url_for('panel.dashboard') }}">
+    <span>SITRADO<small>Mesa de Partes Virtual</small></span>
+  </a>
+  <nav>
+    <div class="nav-section">General</div>
+    {{ enlace(url_for('panel.dashboard'), 'bi-grid-1x2', 'Panel de inicio', endpoint == 'panel.dashboard') }}
+    {{ enlace(url_for('expedientes.lista'), 'bi-folder2-open', 'Mis trámites' if current_user.rol == 'ciudadano' else 'Expedientes', endpoint in ('expedientes.lista', 'expedientes.detalle', 'expedientes.editar'), alertas_plazo) }}
+    {% if current_user.rol in ('administrador', 'mesa_partes', 'ciudadano') %}
+      {{ enlace(url_for('expedientes.nuevo'), 'bi-file-earmark-plus', 'Nueva solicitud' if current_user.rol == 'ciudadano' else 'Registrar expediente', endpoint == 'expedientes.nuevo') }}
+    {% endif %}
+    {{ enlace(url_for('panel.notificaciones'), 'bi-bell', 'Notificaciones', endpoint == 'panel.notificaciones', no_leidas, 'warning') }}
+    {% if current_user.rol in ('administrador', 'mesa_partes', 'jefe_oficina') %}
+      <div class="nav-section">Gestión</div>
+      {{ enlace(url_for('reportes.indice'), 'bi-bar-chart-line', 'Reportes', endpoint.startswith('reportes.')) }}
+    {% endif %}
+    {% if current_user.rol == 'administrador' %}
+      <div class="nav-section">Administración</div>
+      {{ enlace(url_for('admin.oficinas'), 'bi-buildings', 'Oficinas', endpoint == 'admin.oficinas') }}
+      {{ enlace(url_for('admin.procedimientos'), 'bi-journal-check', 'Procedimientos TUPA', endpoint == 'admin.procedimientos') }}
+      {{ enlace(url_for('admin.usuarios'), 'bi-people', 'Usuarios y roles', endpoint == 'admin.usuarios') }}
+      {{ enlace(url_for('admin.feriados'), 'bi-calendar2-x', 'Días inhábiles', endpoint == 'admin.feriados') }}
+      {{ enlace(url_for('admin.bitacora'), 'bi-shield-check', 'Bitácora de auditoría', endpoint == 'admin.bitacora') }}
+      {{ enlace(url_for('admin.correos'), 'bi-envelope-paper', 'Correos enviados', endpoint == 'admin.correos') }}
+    {% endif %}
+    <div class="nav-section">Atención al ciudadano</div>
+    {{ enlace(url_for('public.consulta_ciudadana'), 'bi-search', 'Consulta pública') }}
+    {{ enlace(url_for('public.catalogo_tupa'), 'bi-book', 'Catálogo TUPA') }}
+  </nav>
+  <div class="sidebar-footer">
+    {{ config.SITRADO_ENTIDAD }}<br>SITRADO · versión {{ version }}
+  </div>
+</aside>
+<div class="sidebar-backdrop"></div>
+
+<div class="app-main">
+  <header class="topbar">
+    <button class="icon-btn d-lg-none" type="button" data-sidebar-toggle aria-label="Abrir menú"><i class="bi bi-list"></i></button>
+    <form class="topbar-search d-none d-md-block" action="{{ url_for('expedientes.lista') }}" method="get" role="search">
+      <i class="bi bi-search"></i>
+      <input class="form-control" type="search" name="q" placeholder="Buscar por código, DNI, solicitante o asunto…" aria-label="Buscar expedientes" value="{{ request.args.get('q', '') if endpoint == 'expedientes.lista' else '' }}">
+    </form>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      {% if alertas_plazo %}
+      <a class="btn btn-sm btn-outline-danger d-none d-sm-inline-flex align-items-center gap-1" href="{{ url_for('expedientes.lista', plazo='vencido') }}">
+        <i class="bi bi-alarm"></i> {{ alertas_plazo }} vencido{{ 's' if alertas_plazo != 1 }}
+      </a>
+      {% endif %}
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Cambiar tema claro u oscuro"><i data-theme-icon class="bi bi-moon-stars"></i></button>
+      <div class="dropdown">
+        <button class="icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notificaciones">
+          <i class="bi bi-bell"></i>{% if no_leidas %}<span class="dot">{{ no_leidas if no_leidas < 100 else '99+' }}</span>{% endif %}
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-noti">
+          <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+            <strong>Notificaciones</strong>
+            {% if no_leidas %}
+            <form method="post" action="{{ url_for('panel.marcar_todas') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button class="btn btn-link btn-sm p-0">Marcar todas como leídas</button>
+            </form>
+            {% endif %}
+          </div>
+          {% for n in ultimas_notificaciones %}
+          <form method="post" action="{{ url_for('panel.abrir_notificacion', noti_id=n.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="noti-item w-100 text-start border-0 {% if not n.leida %}unread{% else %}bg-transparent{% endif %}">
+              <span class="noti-icon noti-{{ n.tipo }}"><i class="bi {{ {'exito': 'bi-check2-circle', 'alerta': 'bi-exclamation-triangle', 'vencido': 'bi-alarm', 'por_vencer': 'bi-hourglass-split'}.get(n.tipo, 'bi-info-circle') }}"></i></span>
+              <span class="min-w-0">
+                <span class="d-block fw-semibold small text-truncate">{{ n.titulo }}</span>
+                <span class="d-block small text-muted text-truncate">{{ n.mensaje }}</span>
+                <span class="d-block small text-muted">{{ n.fecha_creacion.strftime('%d/%m %H:%M') }}</span>
+              </span>
+            </button>
+          </form>
+          {% else %}
+          <div class="p-4 text-center small text-muted">Sin notificaciones por ahora.</div>
+          {% endfor %}
+          <a class="d-block text-center small fw-semibold py-2 border-top" href="{{ url_for('panel.notificaciones') }}">Ver todas</a>
+        </div>
+      </div>
+      <div class="dropdown">
+        <button class="btn d-flex align-items-center gap-2 px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="avatar">{{ current_user.iniciales }}</span>
+          <span class="d-none d-md-block text-start lh-sm">
+            <span class="d-block fw-semibold small">{{ current_user.nombres.split()[0] }} {{ current_user.apellidos.split()[0] }}</span>
+            <span class="d-block small text-muted">{{ current_user.rol_label }}{% if current_user.oficina %} · {{ current_user.oficina.sigla }}{% endif %}</span>
+          </span>
+          <i class="bi bi-chevron-down small text-muted d-none d-md-inline"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li class="px-3 py-2 small text-muted">{{ current_user.email }}</li>
+          <li><a class="dropdown-item" href="{{ url_for('auth.perfil') }}"><i class="bi bi-person-gear me-2"></i>Mi perfil</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-content" id="contenido" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="app-footer d-flex flex-wrap justify-content-between gap-2">
+    <span>SITRADO · {{ config.SITRADO_ENTIDAD }} ({{ config.SITRADO_REGION }})</span>
+    <span>© {{ ahora.year }} · Sistema de Trámite Documentario y Mesa de Partes Virtual</span>
+  </footer>
+</div>
+{% endblock %}

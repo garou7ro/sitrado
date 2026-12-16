@@ -1,0 +1,73 @@
+{% extends "layout_public.html" %}
+{% from "_macros.html" import estado, plazo, flujo, icono_accion, vacio %}
+{% block title %}Consulta ciudadana{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-xl-9">
+      <div class="text-center mb-4">
+        <h1 class="page-title">Consulta el estado de tu trámite</h1>
+        <p class="page-subtitle">Ingresa el código del expediente que figura en tu cargo de recepción o tu número de DNI.</p>
+      </div>
+      <form class="card mb-4" method="get" role="search">
+        <div class="card-body d-flex flex-column flex-sm-row gap-2">
+          <label class="visually-hidden" for="criterio">Código o DNI</label>
+          <div class="input-group input-group-lg">
+            <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+            <input id="criterio" name="criterio" class="form-control" value="{{ criterio }}" placeholder="EXP-2026-00001 o 45123678" required maxlength="20" autofocus>
+          </div>
+          <button class="btn btn-primary btn-lg px-4" type="submit">Consultar</button>
+        </div>
+      </form>
+
+      {% if buscado and not expedientes %}
+        <div class="card">{{ vacio('No se encontraron expedientes', 'bi-search', 'Verifique el código o DNI ingresado. Si presentó su trámite hoy, el registro puede tardar unos minutos en mostrarse.') }}</div>
+      {% endif %}
+
+      {% for exp in expedientes %}
+      <article class="card mb-4">
+        <div class="card-header justify-content-between flex-wrap">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-folder2"></i><span class="codigo">{{ exp.codigo }}</span></span>
+          <span class="d-flex gap-2">{{ estado(exp) }} {{ plazo(exp) }}</span>
+        </div>
+        <div class="card-body">
+          <h2 class="h6 fw-bold">{{ exp.tipo_procedimiento.nombre }}</h2>
+          <dl class="row meta small mb-2">
+            <div class="col-sm-6 col-lg-3"><dt>Solicitante</dt><dd>{{ exp.solicitante_nombre|nombre_publico }}</dd></div>
+            <div class="col-sm-6 col-lg-3"><dt>DNI</dt><dd>{{ exp.solicitante_dni|dni_publico }}</dd></div>
+            <div class="col-sm-6 col-lg-3"><dt>Presentado</dt><dd>{{ exp.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</dd></div>
+            <div class="col-sm-6 col-lg-3"><dt>Fecha límite</dt><dd>{{ exp.fecha_limite.strftime('%d/%m/%Y') }}</dd></div>
+            <div class="col-sm-6"><dt>Procedimiento</dt><dd>{{ exp.tipo_procedimiento.codigo }} · {{ exp.tipo_procedimiento.plazo_dias_habiles }} días hábiles</dd></div>
+            <div class="col-sm-6"><dt>Ubicación actual</dt><dd>{{ exp.oficina_actual.nombre }}</dd></div>
+          </dl>
+          <div class="mb-3">{{ flujo(exp) }}</div>
+          {% if exp.estado == 'observado' %}
+            <div class="alert alert-warning"><strong>El expediente tiene una observación pendiente.</strong> Revise el detalle en su correo o ingrese con su cuenta para subsanarla; también puede acercarse a Mesa de Partes con su DNI.</div>
+          {% endif %}
+          {% if exp.respuesta_final %}
+            <div class="alert alert-success"><strong>Respuesta emitida.</strong> Puede revisarla ingresando con su cuenta o recogerla en Mesa de Partes.</div>
+          {% endif %}
+          <details>
+            <summary class="fw-semibold small mb-2 cursor-pointer">Ver recorrido del expediente ({{ exp.movimientos|length }} movimientos)</summary>
+            <ul class="timeline mt-3">
+              {% for m in exp.movimientos %}
+              <li>
+                <span class="tl-dot tl-{{ m.accion }}"><i class="bi {{ icono_accion(m.accion) }}"></i></span>
+                <div class="d-flex justify-content-between flex-wrap gap-1">
+                  <strong class="small">{{ m.accion_label }}</strong>
+                  <span class="small text-muted">{{ m.fecha_movimiento.strftime('%d/%m/%Y %H:%M') }}</span>
+                </div>
+                <div class="small text-muted">{{ m.oficina_destino.nombre if m.oficina_destino else '' }}</div>
+              </li>
+              {% endfor %}
+            </ul>
+          </details>
+        </div>
+      </article>
+      {% endfor %}
+
+      <p class="small text-muted text-center"><i class="bi bi-lock me-1"></i>Por protección de datos personales (Ley N.° 29733) se muestran solo iniciales, parte del DNI y el estado; el contenido del trámite solo es visible para su titular.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

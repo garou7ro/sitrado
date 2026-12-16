@@ -1,0 +1,81 @@
+{# Componentes reutilizables de la interfaz. #}
+
+{% macro estado(exp) -%}
+  <span class="chip estado-{{ exp.estado }}">{{ exp.estado_label }}</span>
+{%- endmacro %}
+
+{% macro plazo(exp) -%}
+  <span class="chip plazo-{{ exp.estado_plazo }}" title="Fecha límite: {{ exp.fecha_limite.strftime('%d/%m/%Y') }}">{{ exp.estado_plazo_label }}</span>
+{%- endmacro %}
+
+{% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro kpi(valor, etiqueta, icono, tono='', pie='', href=None) -%}
+  <div class="card kpi tone-{{ tono }} h-100 {% if href %}card-hover{% endif %}">
+    {% if href %}<a href="{{ href }}" class="stretched-link" aria-label="{{ etiqueta }}"></a>{% endif %}
+    <div class="card-body d-flex gap-3 align-items-start">
+      <div class="kpi-icon"><i class="bi {{ icono }}"></i></div>
+      <div class="min-w-0">
+        <div class="kpi-label">{{ etiqueta }}</div>
+        <div class="kpi-value mt-1">{{ valor }}</div>
+        {% if pie %}<div class="kpi-foot mt-1">{{ pie }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+{%- endmacro %}
+
+{% macro vacio(texto, icono='bi-inbox', detalle='') -%}
+  <div class="empty-state">
+    <i class="bi {{ icono }}"></i>
+    <div class="fw-semibold">{{ texto }}</div>
+    {% if detalle %}<div class="small mt-1">{{ detalle }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro paginacion(pagina, endpoint) -%}
+  {% if pagina.pages > 1 %}
+  {% set args = request.args.to_dict() %}
+  <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top" aria-label="Paginación">
+    <span class="small text-muted">Mostrando {{ pagina.first }}–{{ pagina.last }} de {{ pagina.total }} registros</span>
+    <ul class="pagination pagination-sm">
+      <li class="page-item {% if not pagina.has_prev %}disabled{% endif %}">
+        {% set _ = args.update({'page': pagina.prev_num or 1}) %}
+        <a class="page-link" href="{{ url_for(endpoint, **args) }}" aria-label="Anterior"><i class="bi bi-chevron-left"></i></a>
+      </li>
+      {% for num in pagina.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+        {% if num %}
+          {% set _ = args.update({'page': num}) %}
+          <li class="page-item {% if num == pagina.page %}active{% endif %}"><a class="page-link" href="{{ url_for(endpoint, **args) }}">{{ num }}</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {% if not pagina.has_next %}disabled{% endif %}">
+        {% set _ = args.update({'page': pagina.next_num or pagina.pages}) %}
+        <a class="page-link" href="{{ url_for(endpoint, **args) }}" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></a>
+      </li>
+    </ul>
+  </nav>
+  {% elif pagina.total %}
+  <div class="p-3 border-top small text-muted">{{ pagina.total }} registro(s)</div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro icono_accion(accion) -%}
+  {{ {'registro': 'bi-box-arrow-in-down', 'derivacion': 'bi-send', 'asignacion': 'bi-person-check', 'observacion': 'bi-exclamation', 'subsanacion': 'bi-arrow-repeat', 'atencion': 'bi-check2', 'archivo': 'bi-archive', 'anulacion': 'bi-x'}.get(accion, 'bi-dot') }}
+{%- endmacro %}
+
+{% macro flujo(exp) -%}
+  {% set pasos = [('registrado', 'Registrado', 'bi-box-arrow-in-down'), ('en_tramite', 'En trámite', 'bi-arrow-left-right'), ('observado', 'Observado', 'bi-exclamation-triangle'), ('subsanado', 'Subsanado', 'bi-arrow-repeat'), ('atendido', 'Atendido', 'bi-check2-circle'), ('archivado', 'Archivado', 'bi-archive')] %}
+  {% set visitados = exp.movimientos | map(attribute='estado_nuevo') | list %}
+  <div class="flujo" aria-label="Flujo del expediente">
+    {% for clave, etiqueta, icono in pasos %}
+      {% set clase = 'actual' if exp.estado == clave else ('hecho' if clave in visitados else '') %}
+      {% if exp.estado == clave and clave == 'observado' %}{% set clase = 'alerta' %}{% endif %}
+      <div class="paso {{ clase }}"><i class="bi {{ icono }}"></i>{{ etiqueta }}</div>
+    {% endfor %}
+    {% if exp.estado == 'anulado' %}<div class="paso anulado"><i class="bi bi-x-octagon"></i>Anulado</div>{% endif %}
+  </div>
+{%- endmacro %}

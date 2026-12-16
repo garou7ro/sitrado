@@ -1,0 +1,45 @@
+{% extends "layout_public.html" %}
+{% block title %}Procedimientos TUPA{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Catálogo de procedimientos (TUPA)</h1>
+      <p class="page-subtitle">Requisitos, plazo máximo de atención, calificación y derecho de trámite de cada procedimiento.</p>
+    </div>
+    {% if current_user.is_authenticated and current_user.rol in ('ciudadano', 'mesa_partes', 'administrador') %}
+      <a class="btn btn-primary" href="{{ url_for('expedientes.nuevo') }}"><i class="bi bi-file-earmark-plus me-1"></i>Iniciar trámite</a>
+    {% elif not current_user.is_authenticated %}
+      <a class="btn btn-primary" href="{{ url_for('auth.login', next=url_for('expedientes.nuevo')) }}"><i class="bi bi-box-arrow-in-right me-1"></i>Ingresar para iniciar un trámite</a>
+    {% endif %}
+  </div>
+  <div class="row g-3">
+    {% for tp in procedimientos %}
+    <div class="col-lg-6">
+      <article class="card h-100" id="{{ tp.codigo }}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between gap-3 mb-2">
+            <div>
+              <div class="small-caps">{{ tp.codigo }} · {{ tp.oficina_destino.nombre }}</div>
+              <h2 class="h6 fw-bold mb-0 mt-1">{{ tp.nombre }}</h2>
+            </div>
+            <div class="text-end flex-shrink-0">
+              <div class="tupa-card"><span class="plazo">{{ tp.plazo_dias_habiles }}</span></div>
+              <div class="small text-muted">días hábiles</div>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <span class="chip chip-plain estado-en_tramite">{{ tp.calificacion_label }}</span>
+            <span class="chip chip-plain estado-archivado">{{ 'Gratuito' if tp.costo_soles == 0 else 'Derecho: S/ %.2f'|format(tp.costo_soles) }}</span>
+          </div>
+          <div class="small fw-semibold mb-1">Requisitos</div>
+          <ol class="req-list small text-muted mb-0">
+            {% for req in tp.requisitos_lista %}<li>{{ req }}</li>{% endfor %}
+          </ol>
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
