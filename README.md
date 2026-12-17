@@ -57,8 +57,11 @@ alertas, consulta ciudadana, reportes y bitácora de auditoría.
 
 ```sql
 CREATE DATABASE sitrado CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE sitrado_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'sitrado'@'localhost' IDENTIFIED BY 'sitrado';
-GRANT ALL PRIVILEGES ON sitrado.* TO 'sitrado'@'localhost';
+CREATE USER 'sitrado'@'127.0.0.1' IDENTIFIED BY 'sitrado';
+GRANT ALL PRIVILEGES ON sitrado.* TO 'sitrado'@'localhost', 'sitrado'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON sitrado_test.* TO 'sitrado'@'localhost', 'sitrado'@'127.0.0.1';
 FLUSH PRIVILEGES;
 ```
 
